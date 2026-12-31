@@ -40,7 +40,8 @@ void fetch_box_print_status_async(const Moonraker& host, BoxPrintStatusFn done);
 // longer is left to its setting, as in Fluidd.
 constexpr int MAX_HEAT_SOAK_MINUTES = 240;
 
-// _START_PRINT_VARS has soak_once; `minutes` is its heat_soak setting.
+// _START_PRINT_VARS has soak_once; `minutes` is the soak START_PRINT would run for
+// the print's material: its soak_<material> setting, or heat_soak without one.
 struct HeatSoakStatus
 {
     bool supported = false;
@@ -49,7 +50,8 @@ struct HeatSoakStatus
 
 // Never fails: an unreachable printer or an older config reports supported=false.
 // `done` runs on the HTTP thread.
-void fetch_heat_soak_status_async(const Moonraker& host, std::function<void(const HeatSoakStatus&)> done);
+void fetch_heat_soak_status_async(const Moonraker& host, const std::string& material,
+                                  std::function<void(const HeatSoakStatus&)> done);
 
 // Fill each tool with the offered slot holding the closest matching filament
 // (color within a shade, same or related material). Two tools matching only one
