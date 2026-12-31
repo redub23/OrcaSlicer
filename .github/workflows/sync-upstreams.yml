@@ -1,8 +1,8 @@
 name: Sync official upstream
 
+# Run by hand when you want official OrcaSlicer's newer changes:
+# Actions → Sync official upstream → Run workflow.
 on:
-  schedule:
-    - cron: '17 11 * * *'
   workflow_dispatch:
 
 permissions:
