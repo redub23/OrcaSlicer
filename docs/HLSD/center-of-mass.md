@@ -85,9 +85,13 @@ transformations they were sliced from.
 
 ## Preview: from the toolpaths
 
-`GCodeProcessor` sums the masses while it processes the G-code, in the same pass that builds the
-moves, and leaves them in `GCodeProcessorResult`; `GCodeViewer` keeps a copy of them when it loads a
-result. Nothing is stored per move.
+`GCodeProcessor` sums the masses of the extrusions it finds while it processes the G-code, and leaves
+them in `GCodeProcessorResult`; `GCodeViewer` keeps a copy of them when it loads a result. The result
+stores nothing per move. For G-code read from a file, each extrusion is added as its move is built. The
+export adds the extrusions of its layers in the next stage of its pipeline instead, which takes that
+work off the stage that builds the moves and estimates their time: `process_buffer()` lists the
+extrusions of a layer, each with all that its mass needs, and `add_masses()` finds their objects and
+adds them up. It takes the layers in order, so the sums are the same either way.
 
 Each extrusion weighs the volume of filament its E extrudes times the density of the filament that
 extrudes it, so a print of several materials weighs each as it is. Flow ratio, line widths, ironing
@@ -164,12 +168,13 @@ The markers drawn last are kept, and a left click is tested against them before 
 center and a point a radius to its right are projected to the screen, and the click hits a marker
 within that distance. The solid markers are tested before the faded ones and the smaller kinds
 before the larger, the order in which they cover each other. A hit opens the details of that marker
-and keeps the click from changing the selection; a click anywhere else, or Esc, closes them. The box is an
+and keeps the click from changing the selection; a left or right click anywhere else, or Esc, closes them. The box is an
 ImGui window beside the marker, redrawn with the overlay from the markers of the last scene, so it
 follows a dragged object, and in Preview the layer slider. It closes when its marker is gone, or when
 the number of markers of its kind changes, as then it may stand for something else. As it moves with
 the view, zooming toward the cursor can bring it under the mouse, so the wheel zooms over it rather
-than going to ImGui.
+than going to ImGui. It also covers the model, so a drag that starts on it, off its close button,
+turns or pans the view as one over empty space would.
 
 Its title says what the marker stands for: the plate, an object, an assembly or a part, the body of
 an assembly. The G-code export lists the object instances for the processor, marking assemblies, as

@@ -35,6 +35,8 @@ set(lisbslic3r_sources
     Algorithm/LineSplit.hpp
     Algorithm/RegionExpansion.cpp
     Algorithm/RegionExpansion.hpp
+    AdaptiveLayerMerge.cpp
+    AdaptiveLayerMerge.hpp
     AnyPtr.hpp
     AppConfig.cpp
     AppConfig.hpp
@@ -81,12 +83,15 @@ set(lisbslic3r_sources
     Arrange.hpp
     BlacklistedLibraryCheck.cpp
     BlacklistedLibraryCheck.hpp
+    BoostPolygonTraits.hpp
     BoundingBox.cpp
     BoundingBox.hpp
     BridgeDetector.cpp
     BridgeDetector.hpp
     BeltBrim.cpp
     BeltBrim.hpp
+    BambuFilamentIds.cpp
+    BambuFilamentIds.hpp
     BeltGCode.cpp
     BeltGCode.hpp
     BeltPurge.cpp
@@ -115,10 +120,13 @@ set(lisbslic3r_sources
     ConnectedBodies.cpp
     ConnectedBodies.hpp
     ContourZ.cpp
+    CurveModel.cpp
+    CurveModel.hpp
     CustomGCode.cpp
     CustomGCode.hpp
     CutUtils.cpp
     CutUtils.hpp
+    DropOldestQueue.hpp
     EdgeGrid.cpp
     EdgeGrid.hpp
     ElephantFootCompensation.cpp
@@ -164,6 +172,8 @@ set(lisbslic3r_sources
     Fill/FillConcentric.hpp
     Fill/FillSpiralInset.cpp
     Fill/FillSpiralInset.hpp
+    Fill/FillWave.cpp
+    Fill/FillWave.hpp
     Fill/FillConcentricInternal.cpp
     Fill/FillConcentricInternal.hpp
     Fill/FillCornerSmoothing.cpp
@@ -244,6 +254,7 @@ set(lisbslic3r_sources
     Format/svg.hpp
     Format/ZipperArchiveImport.cpp
     Format/ZipperArchiveImport.hpp
+    FramePacer.hpp
     GCode/AdaptivePAInterpolator.cpp
     GCode/AdaptivePAInterpolator.hpp
     GCode/AdaptivePAProcessor.cpp
@@ -276,6 +287,7 @@ set(lisbslic3r_sources
     GCode/GCodeProcessor.hpp
     GCode/GCodeStatistics.cpp
     GCode/GCodeStatistics.hpp
+    GCode/OverhangMetadata.hpp
     GCode/ElegooGCodeProcessorHelper.cpp
     GCode.hpp
     GCode/PchipInterpolatorHelper.cpp
@@ -297,6 +309,9 @@ set(lisbslic3r_sources
     GCode/PreciseSeamInternal.hpp
     GCode/SmallAreaInfillFlowCompensator.cpp
     GCode/SmallAreaInfillFlowCompensator.hpp
+    GCode/SmallAreaInfillFlowCompensationModel.cpp
+    GCode/SmallAreaInfillFlowCompensationModel.hpp
+    GCode/SpareBlocks.hpp
     GCode/SpiralVase.cpp
     GCode/SpiralVase.hpp
     GCode/WipePathHelpers.cpp
@@ -309,6 +324,8 @@ set(lisbslic3r_sources
     GCode/ToolOrdering.hpp
     GCode/OrderingStrategies.cpp
     GCode/OrderingStrategies.hpp
+    GCode/PurgeTower.cpp
+    GCode/PurgeTower.hpp
     GCode/WipeTower2.cpp
     GCode/WipeTower2.hpp
     GCode/WipeTower.cpp
@@ -331,6 +348,7 @@ set(lisbslic3r_sources
     Geometry/MedialAxis.hpp
     Geometry/Voronoi.cpp
     Geometry/Voronoi.hpp
+    Geometry/VoronoiInt.hpp
     Geometry/VoronoiOffset.cpp
     Geometry/VoronoiOffset.hpp
     Geometry/VoronoiUtilsCgal.cpp
@@ -348,6 +366,8 @@ set(lisbslic3r_sources
     InstanceLock.hpp
     Int128.hpp
     KDTreeIndirect.hpp
+    LaneLayout.cpp
+    LaneLayout.hpp
     Layer.cpp
     Layer.hpp
     LayerRegion.cpp
@@ -359,10 +379,13 @@ set(lisbslic3r_sources
     Line.hpp
     LocalesUtils.cpp
     LocalesUtils.hpp
+    Machine.hpp
     MarchingSquares.hpp
     Measure.cpp
     Measure.hpp
     MeasureUtils.hpp
+    Memory.cpp
+    Memory.hpp
     MeshSplitImpl.hpp
     MinAreaBoundingBox.cpp
     MinAreaBoundingBox.hpp
@@ -395,6 +418,7 @@ set(lisbslic3r_sources
     Optimize/Optimizer.hpp
     Orient.cpp
     Orient.hpp
+    ParallelForFirstError.hpp
     ParallelResolve.hpp
     ParameterUtils.cpp
     ParameterUtils.hpp
@@ -416,15 +440,21 @@ set(lisbslic3r_sources
     PolygonTrimmer.hpp
     Polyline.cpp
     Polyline.hpp
+    PortableRandom.hpp
     PresetBundle.cpp
     PresetBundle.hpp
     PrinterBedAssets.hpp
+    PrinterAssetRef.hpp
     PresetCacheFormat.cpp
     PresetCacheFormat.hpp
     Preset.cpp
     Preset.hpp
     PrincipalComponents2D.cpp
     PrincipalComponents2D.hpp
+    ProfileLibrary.cpp
+    ProfileLibrary.hpp
+    PublishSelection.cpp
+    PublishSelection.hpp
     PublishSettings.cpp
     PublishSettings.hpp
     PrintApply.cpp
@@ -434,6 +464,8 @@ set(lisbslic3r_sources
     MaterialType.hpp
     PrintConfig.cpp
     PrintConfig.hpp
+    PrintConfigCardinality.cpp
+    PrintConfigCardinality.hpp
     Print.cpp
     Print.hpp
     PrintObject.cpp
@@ -492,6 +524,8 @@ set(lisbslic3r_sources
     SlicingAdaptive.hpp
     Slicing.cpp
     Slicing.hpp
+    SourceDateEpoch.cpp
+    SourceDateEpoch.hpp
     Support/BeltFloorContext.cpp
     Support/BeltFloorContext.hpp
     Support/SupportCommon.cpp
@@ -562,6 +596,10 @@ set(lisbslic3r_sources
     TriangleSetSampling.hpp
     TriangulateWall.cpp
     TriangulateWall.hpp
+    UpdateChannel.cpp
+    UpdateChannel.hpp
+    UpdateHandoff.cpp
+    UpdateHandoff.hpp
     utils.cpp
     Utils.hpp
     VariableWidth.cpp
@@ -574,18 +612,27 @@ set(lisbslic3r_sources
     FilamentGroupUtils.cpp
     MultiNozzleUtils.hpp
     MultiNozzleUtils.cpp
+    MachineTopology.hpp
+    MachineTopology.cpp
     GCode/ToolOrderUtils.hpp
     GCode/ToolOrderUtils.cpp
     FlushVolPredictor.hpp
     FlushVolPredictor.cpp
 )
 
-# Parametric Design/CAD kernel. Needs OCCT's ModelingAlgorithms module and the
+# Parametric Design/CAD kernel. Needs the OCCT toolkits TKFillet, TKOffset and TKBool and the
 # vendored SolveSpace solver; both are pulled in only when SLIC3R_CAD is ON.
 if (SLIC3R_CAD)
     list(APPEND lisbslic3r_sources
             CAD/GeometryEngine.cpp
             CAD/GeometryEngine.hpp
+            CAD/TopoRemap.cpp
+            CAD/TopoRemap.hpp
+            CAD/Quotes.cpp
+            CAD/Quotes.hpp
+            CAD/PrintCheck.cpp
+            CAD/PrintNotes.cpp
+            CAD/PrintCheck.hpp
             CAD/SketchEngine.cpp
             CAD/SketchEngine.hpp
             CAD/SketchConstraints.cpp
@@ -596,8 +643,30 @@ if (SLIC3R_CAD)
             CAD/SketchInference.hpp
             CAD/SketchImport.cpp
             CAD/SketchImport.hpp
+            CAD/SheetMetal.cpp
+            CAD/SheetMetal.hpp
             CAD/CadDocument.cpp
+            CAD/CadDocumentInterference.cpp
             CAD/CadDocument.hpp
+            CAD/CadDocumentInternal.hpp
+            CAD/CadDocumentVariables.cpp
+            CAD/CadDocumentRecipe.cpp
+            CAD/CadDocumentUndo.cpp
+            CAD/CadDocumentEdit.cpp
+            CAD/CadDocumentRecompute.cpp
+            CAD/CadDocumentApply.cpp
+            CAD/CadDocumentSketch.cpp
+            CAD/CadDocumentSwept.cpp
+            CAD/CadDocumentDressUp.cpp
+            CAD/CadDocumentHole.cpp
+            CAD/CadDocumentPattern.cpp
+            CAD/CadDocumentBodyOps.cpp
+            CAD/CadDocumentSurface.cpp
+            CAD/CadDocumentProject.cpp
+            CAD/CadDocumentDatum.cpp
+            CAD/CadDocumentMate.cpp
+            CAD/CadDocumentSheetMetal.cpp
+            CAD/CadFeatureFields.hpp
             CAD/ThreadStandards.cpp
             CAD/ThreadStandards.hpp
         )
@@ -697,6 +766,7 @@ target_include_directories(libslic3r SYSTEM PUBLIC ${OpenCASCADE_INCLUDE_DIR})
 find_package(JPEG REQUIRED)
 find_package(Draco REQUIRED)
 
+# deps/OCCT/OCCT.cmake builds exactly these toolkits; keep its _occt_toolkits list in step.
 set(OCCT_LIBS
     TKDESTEP
     TKDE
@@ -722,8 +792,8 @@ set(OCCT_LIBS
     TKMath
     TKernel
 )
-# The CAD kernel is the only consumer of OCCT's ModelingAlgorithms module: TKFillet
-# (BRepFilletAPI), TKOffset (BRepOffsetAPI) and TKBool, which the other two need.
+# The CAD kernel is the only consumer of TKFillet (BRepFilletAPI), TKOffset (BRepOffsetAPI)
+# and TKBool, which the other two need.
 #
 # PREPEND, never append: this list is single-pass static link order, dependents before
 # dependencies — note TKernel, which everything needs, is deliberately last. TKOffset
@@ -735,17 +805,28 @@ set(OCCT_LIBS
 # than list(PREPEND), which needs CMake 3.15 and this project supports 3.13.
 if (SLIC3R_CAD)
     set(OCCT_LIBS TKFillet TKOffset TKBool ${OCCT_LIBS})
-    # deps is configured separately, so its SLIC3R_CAD can differ from ours. The module is
-    # all-or-nothing, so one absent toolkit proves it; fail here rather than at link time.
+    # deps is configured separately, so its SLIC3R_CAD can differ from ours. deps/OCCT/OCCT.cmake
+    # builds the three CAD toolkits together under SLIC3R_CAD, so one absent toolkit proves it
+    # was OFF there; fail here rather than at link time.
     if (NOT TARGET TKFillet)
         message(FATAL_ERROR
-            "SLIC3R_CAD is ON, but the OpenCASCADE in ${CMAKE_PREFIX_PATH} was built without "
-            "BUILD_MODULE_ModelingAlgorithms. Rebuild the dependencies with -DSLIC3R_CAD=ON, "
+            "SLIC3R_CAD is ON, but the dependencies in ${CMAKE_PREFIX_PATH} were built with "
+            "SLIC3R_CAD=OFF (OpenCASCADE has no TKFillet). Rebuild the dependencies with -DSLIC3R_CAD=ON, "
             "or configure this project with -DSLIC3R_CAD=OFF.")
     endif ()
 endif ()
 # Published for the Windows packaging step in the top-level CMakeLists.txt.
 set(OCCT_LIBS "${OCCT_LIBS}" CACHE INTERNAL "OCCT toolkits linked by libslic3r")
+# OCCT built with BUILD_USE_PCH exports the precompiled headers of TKernel, TKMath, TKBRep
+# and TKBool to consumers, so CMake would merge them into libslic3r's own precompiled header
+# (pulling <windows.h> into every libslic3r source on Windows). They only speed up OCCT's
+# own build; keep them out of ours. OpenCASCADE_LIBRARIES lists every installed toolkit, so
+# this also covers toolkits reached only through another toolkit's link interface.
+foreach (_occt_lib IN LISTS OpenCASCADE_LIBRARIES OCCT_LIBS)
+    if (TARGET ${_occt_lib})
+        set_property(TARGET ${_occt_lib} PROPERTY INTERFACE_PRECOMPILE_HEADERS "")
+    endif ()
+endforeach ()
 if (WIN32)
     # OCCT installs RelWithDebInfo and Debug builds to bin/occti and bin/occtd, so each build
     # type's DLL directory is read from the imported target, falling back to the first installed
@@ -803,6 +884,8 @@ endif ()
 
 if (TARGET OpenVDB::openvdb)
     target_link_libraries(libslic3r PRIVATE OpenVDB::openvdb)
+    # PUBLIC so code linking libslic3r (e.g. the SLA tests) can tell whether hollowing works.
+    target_compile_definitions(libslic3r PUBLIC SLIC3R_HAS_OPENVDB)
 endif()
 
 if (SLIC3R_CAD)

@@ -2,6 +2,7 @@
 
 #include "libslic3r/libslic3r.h"
 #include "libslic3r/GCode/GCodeProcessor.hpp"
+#include "libslic3r/Machine.hpp"
 #include "libslic3r/Model.hpp"
 #include "libslic3r/Print.hpp"
 #include "libslic3r/PrintConfig.hpp"
@@ -12,6 +13,7 @@
 #include <fstream>
 #include <initializer_list>
 #include <string>
+#include <vector>
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
@@ -129,12 +131,6 @@ TEST_CASE("Non-belt start G-code moves keep the first-layer Z in the processor",
     // the historical behaviour: a prepare-stage move is pinned to the first-layer height
     // so the preview does not draw the start sequence's travel. The gate is the belt
     // header, so a file without one, whatever its config block says, takes this path.
-    struct BBLPrinterGuard {
-        bool prev = GCodeProcessor::s_IsBBLPrinter;
-        BBLPrinterGuard()  { GCodeProcessor::s_IsBBLPrinter = false; }
-        ~BBLPrinterGuard() { GCodeProcessor::s_IsBBLPrinter = prev; }
-    } bbl_guard;
-
     const std::string gcode =
         "G90\n"
         "G21\n"
@@ -148,6 +144,7 @@ TEST_CASE("Non-belt start G-code moves keep the first-layer Z in the processor",
         "; CONFIG_BLOCK_START\n; belt_printer = 0\n; belt_slice_rotation_angle = 45\n; CONFIG_BLOCK_END\n";
 
     GCodeProcessor processor;
+    processor.set_machine(Machine::from_bambu_flag(false));
     FullPrintConfig config;
     config.initial_layer_print_height.value = 0.3;
     processor.apply_config(config);
@@ -165,4 +162,94 @@ TEST_CASE("Non-belt start G-code moves keep the first-layer Z in the processor",
     // first-layer height.
     CHECK_THAT(result.moves[first_extrude].position.z(),     WithinAbs(50., 1e-3));
     CHECK_THAT(result.moves[first_extrude - 1].position.z(), WithinAbs(0.3, 1e-3));
+}
+
+TEST_CASE("A belt start G-code purge line does not take the belt advance as its height", "[GCodeProcessor][belt][Regression]")
+{
+    // IdeaFormer IR3 V2 start G-code. On a belt, Z is belt travel, not a layer height.
+    const bool is_belt = GENERATE(false, true);
+    CAPTURE(is_belt);
+    const std::string gcode = std::string(is_belt ? "; belt_slice_rotation_angle = 45.0\n" : "") +
+        "G90\n"
+        "M82\n"
+        "G21\n"
+        ";TYPE:Custom\n"
+        "G28\n"
+        "G1 Y20 F500\n"
+        "G92 E0\n"
+        "G1 Y.1\n"
+        "G1 E15 F1000\n"
+        "G1 Z20 E25 F800\n"      // purge blob
+        "G1 E23\n"
+        "G28 Y\n"
+        "G1 E25\n"
+        "G1 X250 E50 F2000\n"    // prime line 1
+        "G92 Z0\n"
+        "G1 Z.4\n"
+        "G1 X0 E75\n";           // prime line 2
+
+    GCodeProcessor processor;
+    processor.set_machine(Machine::from_bambu_flag(false));
+    processor.apply_config(FullPrintConfig{});
+    // G92 Z0 runs the time estimate, which needs the dummy first move
+    processor.initialize_result_moves();
+    processor.process_buffer(gcode);
+    const GCodeProcessorResult &result = processor.get_result();
+    REQUIRE_THAT(result.belt_tilt_angle, WithinAbs(is_belt ? 45. : 0., 1e-6));
+
+    std::vector<const GCodeProcessorResult::MoveVertex*> lines;
+    for (const GCodeProcessorResult::MoveVertex &move : result.moves)
+        // Skip the actual speed moves the time estimate inserts
+        if (move.type == EMoveType::Extrude && !move.internal_only)
+            lines.push_back(&move);
+    REQUIRE(lines.size() == 2);
+
+    if (is_belt) {
+        // Default height
+        for (const GCodeProcessorResult::MoveVertex *line : lines) {
+            CHECK_THAT(line->height, WithinAbs(0.2, 1e-4));
+            CHECK_THAT(line->width,  WithinAbs(1.2456, 1e-3));
+        }
+    } else {
+        CHECK_THAT(lines[0]->height, WithinAbs(20., 1e-3));
+        CHECK_THAT(lines[1]->height, WithinAbs(0.4, 1e-3));
+    }
+}
+
+TEST_CASE("Object labels of every style give the moves their object id", "[GCodeProcessor]")
+{
+    const std::string gcode =
+        "G90\nG21\nM83\n"
+        ";TYPE:Custom\n"
+        "G1 Z0.2 F12000\n"
+        ";TYPE:Outer wall\n"
+        "G1 X1 Y0 E0.05 F1800\n"
+        "; printing object part: v2.stl id:3 copy 0\n"
+        "G1 X2 Y0 E0.05\n"
+        "; stop printing object part: v2.stl id:3 copy 0\n"
+        "G1 X3 Y0 E0.05\n"
+        "; printing object other.stl id:4 copy 1\n"
+        "; start printing object, unique label id: 12\n"
+        "G1 X4 Y0 E0.05\n"
+        "; stop printing object, unique label id: 12\n"
+        "G1 X5 Y0 E0.05\n";
+
+    GCodeProcessor processor;
+    processor.set_machine(Machine::from_bambu_flag(false));
+    FullPrintConfig config;
+    config.initial_layer_print_height.value = 0.2;
+    processor.apply_config(config);
+    processor.process_buffer(gcode);
+    const GCodeProcessorResult &result = processor.get_result();
+
+    std::vector<int> ids;
+    for (const GCodeProcessorResult::MoveVertex &move : result.moves)
+        if (move.type == EMoveType::Extrude)
+            ids.push_back(move.object_label_id);
+    REQUIRE(ids.size() == 5);
+    CHECK(ids[0] == -1);
+    CHECK(ids[1] == 3);
+    CHECK(ids[2] == -1);
+    CHECK(ids[3] == 12);
+    CHECK(ids[4] == -1);
 }
