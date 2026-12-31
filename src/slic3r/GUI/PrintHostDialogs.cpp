@@ -507,7 +507,7 @@ void PrintHostSendDialog::set_box_print_mapping(const Moonraker& host, const std
     m_box_mapping->lookup(host, tools, plate_error);
 }
 
-void PrintHostSendDialog::set_heat_soak(const Moonraker& host)
+void PrintHostSendDialog::set_heat_soak(const Moonraker& host, const std::string& material)
 {
     m_soak_row = new wxPanel(this);
     m_soak_row->SetBackgroundColour(GetBackgroundColour());
@@ -584,7 +584,7 @@ void PrintHostSendDialog::set_heat_soak(const Moonraker& host)
     m_soak_row->SetSizer(section);
     m_soak_row->Hide();
 
-    fetch_heat_soak_status_async(host, [this, alive = m_alive](const HeatSoakStatus& status) {
+    fetch_heat_soak_status_async(host, material, [this, alive = m_alive](const HeatSoakStatus& status) {
         wxGetApp().CallAfter([this, alive, status] {
             if (!*alive || !status.supported)
                 return;

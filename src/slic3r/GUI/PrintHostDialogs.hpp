@@ -62,7 +62,8 @@ public:
     void set_box_print_mapping(const Moonraker& host, const std::vector<BoxPrintTool>& tools,
                                const wxString& plate_error = {});
     // Shows a heat soak field once the printer reports START_PRINT's one-time soak.
-    void set_heat_soak(const Moonraker& host);
+    // `material` is the first filament the print uses, which START_PRINT soaks for.
+    void set_heat_soak(const Moonraker& host, const std::string& material);
 
     virtual void EndModal(int ret) override;
     virtual void init();

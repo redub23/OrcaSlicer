@@ -21592,9 +21592,10 @@ void Plater::send_gcode_legacy(int plate_idx, Export3mfProgressFn proFn)
             const DynamicPrintConfig sliced_config = wxGetApp().preset_bundle->full_config();
             PartPlate* selected_plate = resolved_plate_idx >= 0 ? get_partplate_list().get_plate(resolved_plate_idx) : nullptr;
             // The dialog opens immediately; the panel checks Box support in the background.
-            pDlg->set_box_print_mapping(static_cast<const Moonraker&>(*upload_job.printhost),
-                                        collect_box_print_tools(selected_plate, sliced_config), plate_error);
-            pDlg->set_heat_soak(static_cast<const Moonraker&>(*upload_job.printhost));
+            std::vector<BoxPrintTool> tools = collect_box_print_tools(selected_plate, sliced_config);
+            const std::string first_material = tools.empty() ? std::string() : tools.front().material;
+            pDlg->set_box_print_mapping(static_cast<const Moonraker&>(*upload_job.printhost), std::move(tools), plate_error);
+            pDlg->set_heat_soak(static_cast<const Moonraker&>(*upload_job.printhost), first_material);
         }
 
         pDlg->init();

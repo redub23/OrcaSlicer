@@ -18,7 +18,8 @@ using nlohmann::json;
 
 const char* const STATUS_QUERY = "printer/objects/query?box";
 const char* const SOAK_MACRO = "gcode_macro _START_PRINT_VARS";
-const char* const SOAK_QUERY = "printer/objects/query?gcode_macro%20_START_PRINT_VARS=heat_soak,soak_once";
+// Every variable, so the per-material soak_<material> settings come too.
+const char* const SOAK_QUERY = "printer/objects/query?gcode_macro%20_START_PRINT_VARS";
 
 struct Response
 {
@@ -303,14 +304,20 @@ void fetch_box_print_status_async(const Moonraker& host, BoxPrintStatusFn done)
     http.perform();
 }
 
-void fetch_heat_soak_status_async(const Moonraker& host, std::function<void(const HeatSoakStatus&)> done)
+void fetch_heat_soak_status_async(const Moonraker& host, const std::string& material,
+                                  std::function<void(const HeatSoakStatus&)> done)
 {
+    // START_PRINT soaks for soak_<material> when the printer sets one, and heat_soak otherwise.
+    std::string key = "soak_" + material;
+    std::transform(key.begin(), key.end(), key.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     auto http = make_request(host, SOAK_QUERY, nullptr, true);
-    on_response(http, [done](const Response& response) {
+    on_response(http, [done, key](const Response& response) {
         HeatSoakStatus status;
         try {
             const auto& vars = response.body.at("result").at("status").at(SOAK_MACRO);
-            const auto& minutes = vars.at("heat_soak");
+            const auto material_soak = vars.find(key);
+            const auto& minutes = material_soak != vars.end() && material_soak->is_number() ? *material_soak
+                                                                                             : vars.at("heat_soak");
             if (response.success && vars.contains("soak_once") && minutes.is_number() && minutes >= 0 &&
                 minutes <= MAX_HEAT_SOAK_MINUTES) {
                 status.supported = true;
