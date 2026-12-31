@@ -687,10 +687,10 @@ TEST_CASE("Legacy mapped printing reports firmware rejection when a selected slo
 }
 
 namespace {
-HeatSoakStatus heat_soak_status(PrintServer& server)
+HeatSoakStatus heat_soak_status(PrintServer& server, const std::string& material = "PLA")
 {
     std::promise<HeatSoakStatus> result;
-    fetch_heat_soak_status_async(*host(server), [&](const HeatSoakStatus& status) { result.set_value(status); });
+    fetch_heat_soak_status_async(*host(server), material, [&](const HeatSoakStatus& status) { result.set_value(status); });
     auto future = result.get_future();
     REQUIRE(future.wait_for(std::chrono::seconds(10)) == std::future_status::ready);
     server.finish();
@@ -711,7 +711,26 @@ TEST_CASE("Heat soak is offered with the printer's setting when START_PRINT take
     CHECK(status.minutes == 8);
     REQUIRE(server.requests.size() == 1);
     CHECK(server.requests.front().find(
-              "GET /moonraker/printer/objects/query?gcode_macro%20_START_PRINT_VARS=heat_soak,soak_once HTTP/") == 0);
+              "GET /moonraker/printer/objects/query?gcode_macro%20_START_PRINT_VARS HTTP/") == 0);
+}
+
+TEST_CASE("Heat soak starts at the soak START_PRINT runs for the print's material", "[BoxPrintMapping]")
+{
+    const json vars = json::object({{"heat_soak", 0}, {"soak_once", -1}, {"soak_petg", 25}});
+    SECTION("a material with its own soak, named in any case")
+    {
+        PrintServer server({{200, soak_vars(vars).dump()}});
+        const auto status = heat_soak_status(server, "PETG");
+        CHECK(status.supported);
+        CHECK(status.minutes == 25);
+    }
+    SECTION("a material without one falls back to heat_soak")
+    {
+        PrintServer server({{200, soak_vars(vars).dump()}});
+        const auto status = heat_soak_status(server, "PLA");
+        CHECK(status.supported);
+        CHECK(status.minutes == 0);
+    }
 }
 
 TEST_CASE("Heat soak is hidden for older configs, other printers and failed queries", "[BoxPrintMapping]")
